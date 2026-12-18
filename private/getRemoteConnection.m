@@ -4,7 +4,7 @@ function remoteConnection = getRemoteConnection(cluster)
 % getRemoteConnection will either retrieve a RemoteClusterAccess from the
 % cluster's UserData or it will create a new RemoteClusterAccess.
 
-% Copyright 2010-2024 The MathWorks, Inc.
+% Copyright 2010-2026 The MathWorks, Inc.
 
 % Store the current filename for the dctSchedulerMessages
 currFilename = mfilename;
@@ -12,7 +12,7 @@ currFilename = mfilename;
 clusterHost = validatedPropValue(cluster.AdditionalProperties, 'ClusterHost', 'char');
 if isempty(clusterHost)
     error('parallelexamples:GenericSLURM:MissingAdditionalProperties', ...
-        'Required field %s is missing from AdditionalProperties.', 'ClusterHost');
+        'AdditionalProperties.%s must be set.', 'ClusterHost');
 end
 
 if ~cluster.HasSharedFilesystem
@@ -20,7 +20,7 @@ if ~cluster.HasSharedFilesystem
         'RemoteJobStorageLocation', 'char');
     if isempty(remoteJobStorageLocation)
         error('parallelexamples:GenericSLURM:MissingAdditionalProperties', ...
-            'Required field %s is missing from AdditionalProperties.', 'RemoteJobStorageLocation');
+            'AdditionalProperties.%s must be set.', 'RemoteJobStorageLocation');
     end
     
     useUniqueSubfolders = validatedPropValue(cluster.AdditionalProperties, ...
@@ -190,13 +190,25 @@ end
 dctSchedulerMessage(5, '%s: Storing remote connection in cluster''s user data.', currFilename);
 cluster.UserData.RemoteConnection = remoteConnection;
 
+% Changing file transfer protocol and archive type supported for R2025b onwards
+if ~verLessThan('matlab', '25.2')
+    fileTransferProtocol = validatedPropValue(cluster.AdditionalProperties, 'FileTransferProtocol', 'char');
+    if ~isempty(fileTransferProtocol)
+        remoteConnection.FileTransferProtocol = fileTransferProtocol;
+    end
+    fileArchiveType = validatedPropValue(cluster.AdditionalProperties, 'FileArchiveType', 'char');
+    if ~isempty(fileArchiveType)
+        remoteConnection.FileArchiveType = fileArchiveType;
+    end
+end
+
 end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 function useUI = iShouldUseUI()
 if verLessThan('matlab', '9.11')
     % Prior to R2021b, check for Java AWT components
-    useUI = isempty(javachk('awt'));
+    useUI = isempty(javachk('awt')); %#ok<*JCKAWT>
 else
     % From R2021b onwards, can use the desktop function
     useUI = desktop('-inuse');
@@ -206,7 +218,7 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 function username = iGetUsername(cluster, useUI)
 
-username = validatedPropValue(cluster.AdditionalProperties, 'Username', 'char');
+username = validatedPropValue(cluster.AdditionalProperties, 'Username', 'char'); %#ok<*XCREDS>
 if ~isempty(username)
     return
 end
@@ -273,8 +285,13 @@ if isprop(cluster.AdditionalProperties, 'IdentityFile')
     end
 else
     if useUI
+        if ispc
+            homeVar = 'USERPROFILE';
+        else
+            homeVar = 'HOME';
+        end
         dlgMessage = 'Select Identity File to use';
-        [filename, pathname] = uigetfile({'*.*', 'All Files (*.*)'},  dlgMessage);
+        [filename, pathname] = uigetfile(fullfile(getenv(homeVar), '.ssh', '*.*'), dlgMessage);
         % If the user hit cancel, then filename and pathname will both be 0.
         if isequal(filename, 0) && isequal(pathname,0)
             error('parallelexamples:GenericSLURM:UserCancelledOperation', 'User cancelled operation.');
