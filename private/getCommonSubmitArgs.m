@@ -2,7 +2,7 @@ function commonSubmitArgs = getCommonSubmitArgs(cluster)
 % Get any additional submit arguments for the Slurm sbatch command
 % that are common to both independent and communicating jobs.
 
-% Copyright 2016-2023 The MathWorks, Inc.
+% Copyright 2016-2026 The MathWorks, Inc.
 
 commonSubmitArgs = '';
 ap = cluster.AdditionalProperties;
@@ -85,13 +85,13 @@ function commonSubmitArgs = iAppendRequiredArgument(commonSubmitArgs, ap, propNa
 %  errMsg (optional): text to append to the error message if the property is not specified in ap
 
 if ~isprop(ap, propName)
-    errorText = sprintf('Required field %s is missing from AdditionalProperties.', propName);
+    errorText = sprintf('AdditionalProperties.%s must be set.', propName);
     if nargin > 5
         errorText = [errorText newline errMsg];
     end
     error('parallelexamples:GenericSLURM:MissingAdditionalProperties', errorText);
 elseif isempty(ap.(propName))
-    errorText = sprintf('Required field %s is empty in AdditionalProperties.', propName);
+    errorText = sprintf('AdditionalProperties.%s must be set.', propName);
     if nargin > 5
         errorText = [errorText newline errMsg];
     end

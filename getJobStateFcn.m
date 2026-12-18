@@ -111,10 +111,13 @@ end
 function state = iExtractJobState(squeueOut, numJobs)
 % Function to extract the job state from the output of squeue
 
-numPending  = numel(regexp(squeueOut, 'PENDING|SPECIAL_EXIT'));
-numRunning  = numel(regexp(squeueOut, 'RUNNING|SUSPENDED|COMPLETING|CONFIGURING|STOPPED|RESIZING'));
-numFinished = numel(regexp(squeueOut, 'COMPLETED'));
+numPending  = numel(regexp(squeueOut, 'PENDING|SPECIAL_EXIT|CONFIGURING'));
+numRunning  = numel(regexp(squeueOut, 'RUNNING|SUSPENDED|COMPLETING|STOPPED|RESIZING'));
 numFailed   = numel(regexp(squeueOut, 'CANCELLED|FAIL|TIMEOUT|PREEMPTED|OUT_OF|REVOKED|DEADLINE'));
+numFinished = numel(regexp(squeueOut, 'COMPLETED'));
+
+dctSchedulerMessage(6, '%s: Number of jobs in each state: pending %d, running %d, failed %d, finished %d.', ...
+    mfilename, numPending, numRunning, numFailed, numFinished);
 
 % If all of the jobs that we asked about have finished, then we know the
 % job has finished.
